@@ -238,7 +238,7 @@ default to it.
 ```python
 from collections.abc import Sequence
 
-from mmrag.schemas import ImageInput, Vector
+from mmrag.core.schemas import ImageInput, Vector
 
 
 class MyEmbedder:

@@ -1,4 +1,5 @@
 import ast
+import importlib
 import inspect
 import re
 from collections.abc import Callable
@@ -59,6 +60,22 @@ def test_readme_provider_skeleton_matches_the_protocols() -> None:
         "embed_queries": _parameters(TextEmbedder.embed_queries),
         "embed_images": _parameters(MultimodalEmbedder.embed_images),
     }
+
+
+def test_readme_provider_skeleton_imports_exist() -> None:
+    blocks = re.findall(r"```python\n(.*?)```", README, flags=re.DOTALL)
+    imports = [
+        node
+        for block in blocks
+        for node in ast.walk(ast.parse(block))
+        if isinstance(node, ast.ImportFrom)
+    ]
+    assert imports
+    for node in imports:
+        assert node.module is not None
+        module = importlib.import_module(node.module)
+        for alias in node.names:
+            assert hasattr(module, alias.name), f"{node.module}.{alias.name}"
 
 
 def test_readme_quick_start_question_is_in_the_question_file() -> None:
