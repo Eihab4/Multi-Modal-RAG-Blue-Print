@@ -3,13 +3,20 @@ from types import MappingProxyType
 
 import pytest
 from fakes import FakeEmbedder
+from google import genai
 
 from mmrag import providers
 from mmrag.config import Settings, load_settings
 from mmrag.errors import ConfigurationError
 from mmrag.interfaces import TextEmbedder
-from mmrag.providers import EMBEDDING_PROVIDERS, LLM_PROVIDERS, build_embedder, build_llm
+from mmrag.providers import EMBEDDING_PROVIDERS, LLM_PROVIDERS, build_embedder, build_llm, gemini
 from mmrag.providers.gemini import make_embedder, make_llm
+from mmrag.providers.gemini_client import (
+    LLM_RETRY,
+    PRODUCTION_RETRY,
+    RetryPolicy,
+    create_gemini_client,
+)
 from mmrag.providers.gemini_embedder import GeminiEmbedder
 
 
@@ -67,3 +74,19 @@ def test_gemini_factories_build_adapters_with_the_settings(
     settings = load_settings(env_file=None)
     assert make_llm(settings).model_id == "gemini:gemini-4-hydrogen:thinking-low"
     assert isinstance(make_embedder(settings), GeminiEmbedder)
+
+
+def test_llm_factory_retries_less_than_the_embedder(monkeypatch: pytest.MonkeyPatch) -> None:
+    policies: list[RetryPolicy] = []
+
+    def spy(api_key: str, *, timeout_seconds: float, retry: RetryPolicy) -> genai.Client:
+        policies.append(retry)
+        return create_gemini_client(api_key, timeout_seconds=timeout_seconds, retry=retry)
+
+    monkeypatch.setattr(gemini, "create_gemini_client", spy)
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    settings = load_settings(env_file=None)
+    make_embedder(settings)
+    make_llm(settings)
+    assert policies == [PRODUCTION_RETRY, LLM_RETRY]
+    assert LLM_RETRY.attempts == 2

@@ -57,6 +57,10 @@ class RetryPolicy:
 
 # Waits of 4, 8, 16, 32 and 60 seconds: about two minutes, past two one-minute windows.
 PRODUCTION_RETRY = RetryPolicy()
+# Busy answers (503) seem to count against the free tier's daily request limit (20 a day for
+# gemini-4-hydrogen when first run on 2026-12-03), so the LLM tries only twice; running the same
+# command again later continues where it stopped.
+LLM_RETRY = RetryPolicy(attempts=2)
 
 
 def create_gemini_client(

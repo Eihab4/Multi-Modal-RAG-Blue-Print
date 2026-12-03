@@ -5,7 +5,12 @@ from pathlib import Path
 from mmrag.config import Settings
 from mmrag.errors import ConfigurationError
 from mmrag.interfaces import MultimodalLLM, TextEmbedder
-from mmrag.providers.gemini_client import PRODUCTION_RETRY, RequestPacer, create_gemini_client
+from mmrag.providers.gemini_client import (
+    LLM_RETRY,
+    PRODUCTION_RETRY,
+    RequestPacer,
+    create_gemini_client,
+)
 from mmrag.providers.gemini_embedder import EMBEDDING_TIMEOUT_SECONDS, GeminiEmbedder
 from mmrag.providers.gemini_llm import GeminiLLM
 
@@ -38,7 +43,7 @@ def make_llm(settings: Settings) -> MultimodalLLM:
     client = create_gemini_client(
         _api_key(settings),
         timeout_seconds=settings.gemini_llm_timeout_seconds,
-        retry=PRODUCTION_RETRY,
+        retry=LLM_RETRY,
     )
     return GeminiLLM(
         client,

@@ -1,4 +1,5 @@
 import base64
+import dataclasses
 import logging
 
 import pytest
@@ -18,7 +19,7 @@ from mmrag.errors import (
     ProviderUnavailableError,
     RateLimitError,
 )
-from mmrag.providers.gemini_client import RequestPacer
+from mmrag.providers.gemini_client import LLM_RETRY, RequestPacer
 from mmrag.providers.gemini_llm import GeminiLLM
 from mmrag.schemas import ImageInput
 
@@ -191,3 +192,20 @@ def test_completed_call_is_logged_without_text(caplog: pytest.LogCaptureFixture)
     _llm(FakeGemini()).generate(["secret question"])
     assert any(record.getMessage() == "gemini_generate_completed" for record in caplog.records)
     assert all("secret question" not in str(vars(record)) for record in caplog.records)
+
+
+def test_llm_retry_policy_tries_twice(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Busy answers (503) seem to count against the free tier's daily request limit,
+    # so the LLM tries only twice.
+    monkeypatch.setattr("tenacity.nap.time.sleep", lambda seconds: None)
+    fake = FakeGemini()
+    fake.always(reply_error(503))
+    llm = GeminiLLM(
+        fake.client(dataclasses.replace(LLM_RETRY, jitter=0.0)),
+        model="gemini-4-hydrogen",
+        thinking_level="low",
+        pacer=RequestPacer(0),
+    )
+    with pytest.raises(ProviderUnavailableError):
+        llm.generate(["q"])
+    assert len(fake.requests) == 2
