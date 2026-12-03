@@ -10,12 +10,12 @@ from collections.abc import Sequence
 from google import genai
 from google.genai import types
 
-from mmrag.config import QueryTask
-from mmrag.errors import ProviderResponseError
-from mmrag.hashing import sha256_text
+from mmrag.core.config import QueryTask
+from mmrag.core.errors import ProviderResponseError
+from mmrag.core.hashing import sha256_text
+from mmrag.core.schemas import ImageInput, Vector
 from mmrag.providers import gemini_client
 from mmrag.providers.gemini_client import GEMINI_CALL_ERRORS, RequestPacer, to_provider_error
-from mmrag.schemas import ImageInput, Vector
 
 logger = logging.getLogger(__name__)
 

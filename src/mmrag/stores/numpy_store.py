@@ -15,9 +15,9 @@ import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from mmrag.errors import REBUILD_ADVICE, IndexMismatchError, WorkspaceCorruptError
-from mmrag.schemas import RecordKind, SearchHit, StoredRecord, Vector, VectorRecord
-from mmrag.workspace import write_atomically
+from mmrag.core.errors import REBUILD_ADVICE, IndexMismatchError, WorkspaceCorruptError
+from mmrag.core.schemas import RecordKind, SearchHit, StoredRecord, Vector, VectorRecord
+from mmrag.core.workspace import write_atomically
 
 INDEX_FORMAT_VERSION = 1
 

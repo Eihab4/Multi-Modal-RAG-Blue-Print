@@ -4,10 +4,10 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from types import MappingProxyType
 
-from mmrag.evaluation import AnswerArm, ComparisonResult, Question, QuestionResult
-from mmrag.retrieval import FigureRoute, Limits, RankedFigure
-from mmrag.schemas import Chunk, Corpus, Document, Figure, SearchHit
-from mmrag.workspace import CachedAnswer
+from mmrag.core.schemas import Chunk, Corpus, Document, Figure, SearchHit
+from mmrag.core.workspace import CachedAnswer
+from mmrag.evaluate.evaluation import AnswerArm, ComparisonResult, Question, QuestionResult
+from mmrag.retrieve.retrieval import FigureRoute, Limits, RankedFigure
 
 F1, F2, F3 = "d:p1:f1", "d:p2:f1", "d:p3:f1"
 CHUNKS = (Chunk("d:p1:c1", "d", 1, "alpha text"), Chunk("d:p2:c1", "d", 2, "beta text"))

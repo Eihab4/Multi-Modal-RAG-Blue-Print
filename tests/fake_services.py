@@ -6,11 +6,11 @@ from pathlib import Path
 from fakes import FakeEmbedder, RecordingLLM
 from pdf_builder import BLUE, RED, PdfPageSpec, show_text, text_and_image_page, write_pdf
 
-from mmrag.interfaces import MultimodalLLM, PdfExtractor, TextEmbedder
-from mmrag.pdf.pdfium_extractor import PdfiumExtractor
-from mmrag.services import Services
+from mmrag.core.interfaces import MultimodalLLM, PdfExtractor, TextEmbedder
+from mmrag.core.services import Services
+from mmrag.core.workspace import Workspace
+from mmrag.ingest.pdfium_extractor import PdfiumExtractor
 from mmrag.stores.numpy_store import NumpyVectorStore
-from mmrag.workspace import Workspace
 
 PAGE_ONE = "The red pump moves the dust to the collector."
 PAGE_TWO = "The blue valve closes the line to the mixing tank."

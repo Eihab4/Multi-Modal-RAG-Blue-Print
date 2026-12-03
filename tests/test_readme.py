@@ -5,11 +5,11 @@ from collections.abc import Callable
 
 from paths import REPO_ROOT
 
-from mmrag import errors
-from mmrag.cli import exit_code_for
-from mmrag.evaluation import load_questions
-from mmrag.interfaces import MultimodalEmbedder, TextEmbedder
-from mmrag.report import KNOWN_DIFFERENCES
+from mmrag.app.cli import exit_code_for
+from mmrag.core import errors
+from mmrag.core.interfaces import MultimodalEmbedder, TextEmbedder
+from mmrag.evaluate.evaluation import load_questions
+from mmrag.evaluate.report import KNOWN_DIFFERENCES
 
 README = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
 

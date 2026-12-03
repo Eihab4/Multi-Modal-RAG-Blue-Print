@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-mmrag = "mmrag.cli:main"
+mmrag = "mmrag.app.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.28,<0.14"]
@@ -48,7 +48,7 @@ max-args = 4
 [tool.ruff.lint.per-file-ignores]
 # assert is how pytest checks results.
 "tests/**/*.py" = ["S101"]
-"src/mmrag/cli.py" = ["T20"]
+"src/mmrag/app/cli.py" = ["T20"]
 
 [tool.mypy]
 python_version = "3.14"

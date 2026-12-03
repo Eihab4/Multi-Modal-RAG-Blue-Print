@@ -3,9 +3,9 @@ import math
 import pytest
 from fakes import FakeEmbedder, RecordingLLM, TextOnlyEmbedder
 
-from mmrag.errors import EmptyResponseError, ProviderRequestError, RateLimitError
-from mmrag.interfaces import MultimodalEmbedder
-from mmrag.schemas import ImageInput, Vector
+from mmrag.core.errors import EmptyResponseError, ProviderRequestError, RateLimitError
+from mmrag.core.interfaces import MultimodalEmbedder
+from mmrag.core.schemas import ImageInput, Vector
 
 
 def _cosine(a: Vector, b: Vector) -> float:

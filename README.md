@@ -41,7 +41,9 @@ build captions only, keyword search (BM25), OCR of scanned pages, reranking or p
 ### Versions and dates
 
 - google-genai 3.6.1; default LLM `gemini-4-hydrogen`; embedding model `gemini-embedding-2`.
-- Last run end to end with a real API key: not yet.
+- First run with a real API key, on 2026-12-03: `mmrag check` passed. `ingest` embedded all 138
+  chunks and 10 figures, then stopped after 7 of the 10 descriptions at the free tier's daily
+  limit of 20 `gemini-4-hydrogen` requests (it finishes the rest when run again the next day).
 - Measured ingest and compare times: not yet measured.
 
 ## How the approaches work
@@ -95,20 +97,23 @@ description was sent. `compare` therefore also answers every figure question wit
 
 ## Where to look
 
-- Hybrid: describe each figure in `src/mmrag/figure_descriptions.py` (`DESCRIBE_PROMPT`,
-  `describe_figure`); index the descriptions in `src/mmrag/indexing.py`
-  (`_index_figure_descriptions`); rank by description in `src/mmrag/retrieval.py`
-  (`rank_figures`, `APPROACH_ROUTE`); send the description with the figure in
-  `src/mmrag/answering.py` (`answer_context`, `build_answer_parts`).
-- Full: embed figures in `src/mmrag/indexing.py` (`_index_figure_images`) and
-  `src/mmrag/providers/gemini_embedder.py` (`embed_images`); rank by image in
-  `src/mmrag/retrieval.py`.
-- Combined: `src/mmrag/fusion.py` and `retrieval.fuse_figure_rankings`.
-- Shared by all: `src/mmrag/pdf/pdfium_extractor.py`, `src/mmrag/chunking.py`,
-  `indexing._index_text_chunks`, `src/mmrag/stores/numpy_store.py`.
-- Plug in a model: `src/mmrag/interfaces.py`, `src/mmrag/providers/__init__.py`,
-  `src/mmrag/providers/gemini.py`, `src/mmrag/config.py`.
-- Measure: `src/mmrag/evaluation.py`, `src/mmrag/metrics.py`, `src/mmrag/report.py`.
+The code is grouped by RAG stage under `src/mmrag/`:
+
+- `ingest/`: read PDFs (`pdfium_extractor.py`), split text (`chunking.py`), build the corpus
+  (`corpus.py`), describe figures for hybrid (`figure_descriptions.py`: `DESCRIBE_PROMPT`,
+  `describe_figure`), and index everything (`indexing.py`: `_index_text_chunks`,
+  `_index_figure_images` for full, `_index_figure_descriptions` for hybrid).
+- `retrieve/`: rank chunks and figures per approach (`retrieval.py`: `rank_figures`,
+  `APPROACH_ROUTE`, `fuse_figure_rankings`) and merge rankings for combined (`fusion.py`).
+- `generate/`: send the question, chunks and figures, with descriptions for hybrid
+  (`answering.py`: `answer_context`, `build_answer_parts`).
+- `evaluate/`: the question set and comparison runner (`evaluation.py`), metrics
+  (`metrics.py`) and the report (`report.py`).
+- `providers/`: the Gemini adapters (`gemini_embedder.py`, `gemini_llm.py`) and the registry
+  (`__init__.py`); `stores/`: the NumPy vector store.
+- `core/`: the interfaces you implement to plug in a model (`interfaces.py`), value types,
+  errors, settings (`config.py`) and the workspace.
+- `app/`: the command line (`cli.py`), the text it prints and `mmrag check`.
 
 ## Before you start
 
@@ -223,7 +228,7 @@ from other models stay cached). Not run with a key yet.
 2. A factory function that builds it from the settings (compare `src/mmrag/providers/gemini.py`).
 3. A registry entry in `EMBEDDING_PROVIDERS` or `LLM_PROVIDERS` in
    `src/mmrag/providers/__init__.py`.
-4. Its settings, such as a key and a model name, in `src/mmrag/config.py` and `.env.example`.
+4. Its settings, such as a key and a model name, in `src/mmrag/core/config.py` and `.env.example`.
 
 Then set `MMRAG_EMBEDDING_PROVIDER` (or `MMRAG_LLM_PROVIDER`) to the new name and run
 `uv run mmrag check`. No other module changes; a test runs every command with providers chosen
@@ -315,15 +320,18 @@ class MyEmbedder:
 
 ### What only a real key can confirm
 
-Each is not yet confirmed:
+Checked with a real key on 2026-12-03:
 
-1. `gemini-embedding-2` returns one unit-length vector of 3,072 values per input.
-2. API version `v1` accepts what the SDK sends, including the thinking level.
-3. Six images in one embedding request are accepted.
-4. The free-tier limits of a project allow the sample run.
-5. What a real rate-limit answer looks like.
-6. Whether the 8,192-token limit applies per input or per request.
-7. How many input tokens an image costs on `gemini-4-hydrogen` (`mmrag check` prints it).
+1. Confirmed: `gemini-embedding-2` returns one unit-length vector of 3,072 values per input.
+2. Confirmed: API version `v1` accepts what the SDK sends, including the thinking level.
+3. Confirmed: six images in one embedding request are accepted.
+4. The free tier allowed 20 `gemini-4-hydrogen` requests per day, so indexing the sample takes
+   one day and `compare` with answers several. "High demand" answers (503) appeared often and
+   seem to count against the daily limit, so the LLM is retried only once.
+5. Confirmed: a daily-limit answer is HTTP 429 `RESOURCE_EXHAUSTED` and says when to retry.
+6. Not yet confirmed: whether the 8,192-token limit applies per input or per request.
+7. Confirmed: a 1,600 x 1,600 image cost about 1,120 input tokens, so images are capped, not
+   cut into tiles.
 
 ## Running the checks
 

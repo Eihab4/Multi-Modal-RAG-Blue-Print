@@ -7,9 +7,9 @@ entry to a registry below, and add the provider's settings to config.py and .env
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
 
-from mmrag.config import Settings
-from mmrag.errors import ConfigurationError
-from mmrag.interfaces import MultimodalLLM, TextEmbedder
+from mmrag.core.config import Settings
+from mmrag.core.errors import ConfigurationError
+from mmrag.core.interfaces import MultimodalLLM, TextEmbedder
 from mmrag.providers import gemini
 
 type EmbedderFactory = Callable[[Settings], TextEmbedder]

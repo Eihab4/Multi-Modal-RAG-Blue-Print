@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from mmrag.config import Settings
-from mmrag.errors import ConfigurationError
-from mmrag.interfaces import MultimodalLLM, TextEmbedder
+from mmrag.core.config import Settings
+from mmrag.core.errors import ConfigurationError
+from mmrag.core.interfaces import MultimodalLLM, TextEmbedder
 from mmrag.providers.gemini_client import (
     LLM_RETRY,
     PRODUCTION_RETRY,

@@ -4,9 +4,9 @@ import math
 import re
 from collections.abc import Sequence
 
-from mmrag.errors import EmptyResponseError, ProviderError, RateLimitError
-from mmrag.hashing import sha256_text
-from mmrag.schemas import ImageInput, LLMResponse, Vector
+from mmrag.core.errors import EmptyResponseError, ProviderError, RateLimitError
+from mmrag.core.hashing import sha256_text
+from mmrag.core.schemas import ImageInput, LLMResponse, Vector
 
 
 def _normalise(values: list[float]) -> Vector:
@@ -87,6 +87,13 @@ class FakeEmbedder(TextOnlyEmbedder):
     def embed_images(self, images: Sequence[ImageInput]) -> list[Vector]:
         self._record("embed_images", len(images))
         return [_image_vector(image.data, self.dimension) for image in images]
+
+
+class ShortEmbedder(FakeEmbedder):
+    """Returns one text vector fewer than it was given (a broken provider)."""
+
+    def embed_documents(self, texts: Sequence[str]) -> list[Vector]:
+        return super().embed_documents(texts)[:-1]
 
 
 class RecordingLLM:

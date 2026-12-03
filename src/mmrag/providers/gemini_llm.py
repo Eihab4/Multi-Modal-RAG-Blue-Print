@@ -10,11 +10,11 @@ from collections.abc import Sequence
 from google import genai
 from google.genai import types
 
-from mmrag.config import ThinkingLevelName
-from mmrag.errors import EmptyResponseError, ProviderRequestError
+from mmrag.core.config import ThinkingLevelName
+from mmrag.core.errors import EmptyResponseError, ProviderRequestError
+from mmrag.core.schemas import ImageInput, LLMResponse
 from mmrag.providers import gemini_client
 from mmrag.providers.gemini_client import GEMINI_CALL_ERRORS, RequestPacer, to_provider_error
-from mmrag.schemas import ImageInput, LLMResponse
 
 logger = logging.getLogger(__name__)
 

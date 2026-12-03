@@ -10,7 +10,7 @@ import httpx2
 from google import genai
 from google.genai import errors, types
 
-from mmrag.errors import (
+from mmrag.core.errors import (
     ConfigurationError,
     ProviderError,
     ProviderRequestError,

@@ -36,20 +36,21 @@ Each is required. When two pull apart, the earlier one wins.
 1. **KISS.** The simplest design that solves the problem in front of you. Clever code is a defect.
 2. **YAGNI.** Build what the current task needs. No options, layers, parameters or abstractions for a future nobody asked for.
 3. **Separation of concerns.** Each of these goes in its own module:
-   - entry points (`src/mmrag/cli.py` and `__main__.py`, and any command or API added later): read the input, call the core logic, turn its result or its error into output. No product rules.
+   - entry points (`src/mmrag/app/cli.py` and `__main__.py`, and any command or API added later): read the input, call the core logic, turn its result or its error into output. No product rules.
    - core logic: the rules of the product. It raises its own exceptions and knows nothing about how it was called.
    - outside services (for example a model provider or a data store): one module per provider, behind an interface the core logic depends on.
    - schemas: the shapes that cross a boundary.
 
-   Layout (modules are added by the tasks of `docs/superpowers/plans/2026-12-03-multimodal-rag-blueprint.md`; a module not yet present is planned), all under `src/mmrag/`:
-   - `cli.py` and `__main__.py`: entry point and composition root; the only place that prints and that builds real providers, in `open_services`.
-   - `formatting.py`: text the command line prints.
-   - `config.py`: settings; the only reader of the environment.
-   - `errors.py`, `hashing.py`, `schemas.py` (value types), `interfaces.py` (Protocols only).
-   - `services.py`: the `Services` bundle, `require_multimodal`, `default_approach`; core, depends on interfaces only.
-   - core logic: `chunking.py`, `corpus.py`, `figure_descriptions.py`, `indexing.py`, `fusion.py`, `retrieval.py`, `answering.py`, `metrics.py`, `evaluation.py`, `report.py`, `provider_check.py`.
-   - `workspace.py`: reads and writes the JSON files and figures under `.mmrag/`, and owns `write_atomically`.
-   - outside services: `pdf/pdfium_extractor.py`; `stores/numpy_store.py`, which reads and writes `index.npz` only, through `write_atomically`; `providers/`.
+   Layout, all under `src/mmrag/`, one folder per stage of the RAG pipeline:
+   - `app/`: `cli.py` (entry point and composition root: the only place that prints and that builds real providers, in `open_services`), `formatting.py` (text the command line prints), `provider_check.py`. `__main__.py` runs the command line.
+   - `core/`: `schemas.py` (value types), `interfaces.py` (Protocols only), `errors.py`, `config.py` (settings; the only reader of the environment), `hashing.py`, `services.py` (the `Services` bundle), `workspace.py` (the JSON files and figures under `.mmrag/`, and `write_atomically`).
+   - `ingest/`: `pdfium_extractor.py` (the only module that imports pypdfium2 and Pillow), `chunking.py`, `corpus.py`, `figure_descriptions.py`, `indexing.py`.
+   - `retrieve/`: `retrieval.py`, `fusion.py`.
+   - `generate/`: `answering.py`.
+   - `evaluate/`: `evaluation.py`, `metrics.py`, `report.py`.
+   - outside services: `providers/` (the only package that imports google-genai and httpx2) and `stores/numpy_store.py` (reads and writes `index.npz` only, through `write_atomically`).
+
+   Tests mirror this layout under `tests/`; shared test helpers sit at the top of `tests/`.
 4. **SOLID.**
    - Single responsibility: one reason to change.
    - Open/closed: prefer adding code over editing working code, unless that makes the design less simple (KISS wins).
@@ -174,7 +175,7 @@ End every task with:
 
 Checked by tools on every run of the four commands in section 14:
 
-- Ruff rule sets E, F, I, B, UP, S, SIM, RUF, T10 (no `breakpoint()`), T20 (no `print` outside `src/mmrag/cli.py`) and PLR0913 (at most 4 parameters, tests included); `ruff format`.
+- Ruff rule sets E, F, I, B, UP, S, SIM, RUF, T10 (no `breakpoint()`), T20 (no `print` outside `src/mmrag/app/cli.py`) and PLR0913 (at most 4 parameters, tests included); `ruff format`.
 - mypy in strict mode with the pydantic plugin.
 - pytest with warnings as errors, a network guard that fails any socket connection in a test, and a test of the 1000-line limit.
 
