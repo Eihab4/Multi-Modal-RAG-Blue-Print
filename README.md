@@ -126,7 +126,8 @@ The code is grouped by RAG stage under `src/mmrag/`:
 ## Quick start
 
 1. Install uv (https://docs.astral.sh/uv/getting-started/installation/). In this folder,
-   `uv sync` downloads Python 3.14 when needed and the locked packages (about 200 MB). It runs on
+   `uv sync` downloads Python 3.14 when needed and the locked packages (about 200 MB); any
+   Python from 3.12 works too (`uv sync --python 3.12`). It runs on
    the platforms pypdfium2 publishes wheels for (https://pypi.org/project/pypdfium2/#files).
 2. Get a key at https://aistudio.google.com/apikey.
 3. Copy the settings file and set `GOOGLE_API_KEY` in it. mmrag reads `.env` from the folder you
@@ -269,7 +270,7 @@ class MyEmbedder:
 - A label that only partly overlaps a figure is cut at the figure's edge.
 - An image cut into thin strips is dropped strip by strip.
 - The NumPy store is meant for a few thousand vectors.
-- Run one `ingest` at a time. Python 3.14 only.
+- Run one `ingest` at a time.
 
 ## Troubleshooting
 

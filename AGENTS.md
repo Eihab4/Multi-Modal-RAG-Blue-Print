@@ -62,7 +62,7 @@ Each is required. When two pull apart, the earlier one wins.
 
 ## 4. Python and typing
 
-- The code targets Python 3.14 (`.python-version`, and `requires-python` in `pyproject.toml`).
+- The code supports Python 3.12 and newer (`requires-python` in `pyproject.toml`); `.python-version` picks 3.14 for development. Do not rely on 3.14-only behaviour such as lazily evaluated annotations: a class that names itself in an annotation uses `Self`, or quotes the name where `Self` does not fit.
 - Write code that passes mypy in `strict` mode. Every function is fully annotated.
 - No `Any`. Use `object` or a precise type and narrow it.
 - No `# type: ignore` and no `cast` to silence the checker. `# type: ignore[code]` only with a comment saying why.
@@ -195,6 +195,6 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run p
 
 ## Stack
 
-- Python 3.14; dependencies are managed with uv and packaged with uv_build as `mmrag`.
+- Python 3.12 or newer (3.14 for development); dependencies are managed with uv and packaged with uv_build as `mmrag`.
 - google-genai (Gemini), pypdfium2, NumPy, Pillow, langchain-text-splitters (chunking only), pydantic and pydantic-settings.
 - Development tools: Ruff, mypy, pytest.

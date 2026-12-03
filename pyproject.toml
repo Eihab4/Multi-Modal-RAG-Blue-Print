@@ -3,7 +3,7 @@ name = "multi-modal-rag-blue-print"
 version = "0.1.0"
 description = "A blueprint for multimodal RAG over PDFs: hybrid, full and combined approaches compared."
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 dependencies = [
     "google-genai>=3.6.1",
     "httpx2>=2.17.0",
@@ -51,7 +51,7 @@ max-args = 4
 "src/mmrag/app/cli.py" = ["T20"]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.12"
 strict = true
 warn_unused_configs = true
 files = ["src", "tests"]

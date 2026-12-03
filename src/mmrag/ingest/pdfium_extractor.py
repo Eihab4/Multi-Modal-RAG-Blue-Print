@@ -8,6 +8,7 @@ import io
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Self
 
 import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_raw
@@ -137,7 +138,7 @@ class _PageFrame:
     rotation: int
 
     @classmethod
-    def of(cls, page: pdfium.PdfPage) -> _PageFrame:
+    def of(cls, page: pdfium.PdfPage) -> Self:
         left, bottom, right, top = page.get_bbox()
         return cls(float(left), float(bottom), float(right), float(top), int(page.get_rotation()))
 

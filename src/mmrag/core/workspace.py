@@ -7,7 +7,7 @@ import shutil
 import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -111,7 +111,7 @@ class _CorpusFile(BaseModel):
     documents: tuple[_DocumentModel, ...]
 
     @model_validator(mode="after")
-    def _ids_are_unique(self) -> _CorpusFile:
+    def _ids_are_unique(self) -> Self:
         for ids in (
             [document.doc_id for document in self.documents],
             [chunk.chunk_id for document in self.documents for chunk in document.chunks],
@@ -155,7 +155,7 @@ class _AnswersFile(BaseModel):
     answers: tuple[_AnswerModel, ...]
 
     @model_validator(mode="after")
-    def _keys_are_unique(self) -> _AnswersFile:
+    def _keys_are_unique(self) -> Self:
         keys = [answer.key for answer in self.answers]
         if len(keys) != len(set(keys)):
             raise ValueError("duplicate keys")
