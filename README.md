@@ -351,4 +351,5 @@ redistributed.
 
 ## Licence
 
-Not chosen yet.
+The code is under the MIT licence (`LICENSE`). The sample PDF is a work of the US government;
+see `data/sample/SOURCE.md`.
