@@ -7,6 +7,7 @@ from mmrag.answering import DESCRIPTIONS_SENT, AskResult
 from mmrag.corpus import all_figures
 from mmrag.evaluation import ComparisonResult
 from mmrag.indexing import IngestSummary
+from mmrag.provider_check import CheckReport
 from mmrag.report import (
     caution_paragraph,
     figure_question_results,
@@ -199,4 +200,11 @@ def format_compare_summary(result: ComparisonResult, report_dir: Path) -> str:
             f"{result.limits.top_k_text} for {counts.answer_hits}/{counts.n} questions"
         )
     lines.append(caution_paragraph(result))
+    return "\n".join(lines)
+
+
+def format_check_report(report: CheckReport) -> str:
+    """The model ids, then one line per check."""
+    lines = [f"Embedding: {report.embedding_model_id}", f"LLM: {report.llm_model_id}"]
+    lines += [f"{r.status.upper()}  {r.name}: {r.detail}" for r in report.results]
     return "\n".join(lines)

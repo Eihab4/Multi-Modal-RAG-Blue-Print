@@ -28,9 +28,15 @@ from mmrag.errors import (
     WorkspaceCorruptError,
 )
 from mmrag.evaluation import CompareOptions, load_questions, run_comparison
-from mmrag.formatting import format_ask_result, format_compare_summary, format_ingest_summary
+from mmrag.formatting import (
+    format_ask_result,
+    format_check_report,
+    format_compare_summary,
+    format_ingest_summary,
+)
 from mmrag.indexing import indexed_approaches, ingest
 from mmrag.pdf.pdfium_extractor import PdfiumExtractor
+from mmrag.provider_check import run_checks
 from mmrag.providers import build_embedder, build_llm
 from mmrag.report import write_report
 from mmrag.retrieval import MAX_TOP_K, Limits, RetrievalRequest
@@ -194,6 +200,23 @@ def _compare_command(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def _report_error(error: MmragError) -> int:
+    print(f"error: {error}", file=sys.stderr)
+    code = exit_code_for(error)
+    if code == _EXIT_STOPPED_BY_PROVIDER:
+        print(RUN_AGAIN, file=sys.stderr)
+    return code
+
+
+def _check_command(args: argparse.Namespace, settings: Settings) -> int:
+    services = open_services(settings)
+    report = run_checks(services.embedder, services.llm)
+    print(format_check_report(report))
+    if report.stopped_by is not None:
+        return _report_error(report.stopped_by)
+    return 6 if any(result.status == "fail" for result in report.results) else 0
+
+
 def _top_k(value: str) -> int:
     try:
         number = int(value)
@@ -268,6 +291,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--top-k-images", type=_top_k, default=defaults.top_k_images, metavar="N"
     )
     compare_parser.set_defaults(handler=_compare_command)
+    check_parser = commands.add_parser(
+        "check", help="check that the configured providers behave as expected (4 requests)"
+    )
+    check_parser.set_defaults(handler=_check_command)
     return parser
 
 
@@ -281,11 +308,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         command: _Handler = args.handler
         return command(args, load_settings())
     except MmragError as error:
-        print(f"error: {error}", file=sys.stderr)
-        code = exit_code_for(error)
-        if code == _EXIT_STOPPED_BY_PROVIDER:
-            print(RUN_AGAIN, file=sys.stderr)
-        return code
+        return _report_error(error)
     except KeyboardInterrupt:
         print(INTERRUPTED, file=sys.stderr)
         return _EXIT_INTERRUPTED

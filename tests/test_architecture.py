@@ -22,6 +22,7 @@ CORE_MODULES = [
     "mmrag.metrics",
     "mmrag.evaluation",
     "mmrag.report",
+    "mmrag.provider_check",
 ]
 # Imports the module named in argv[1] in a fresh interpreter and prints the adapter libraries
 # that came with it.
