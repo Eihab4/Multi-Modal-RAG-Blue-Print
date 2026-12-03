@@ -185,6 +185,10 @@ Still checked by a reviewer: nesting depth, naming, comments, logging style and 
 ```bash
 uv sync                  # create the virtual environment and install dependencies
 uv run mmrag --help      # list the commands
+uv run mmrag check       # check the configured providers (4 API requests)
+uv run mmrag ingest data/sample/csb-us-ink-case-study.pdf   # index the sample
+uv run mmrag ask "QUESTION"                                # answer one question
+uv run mmrag compare --retrieval-only                       # compare without LLM calls
 uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest   # the four checks
 ```
 
