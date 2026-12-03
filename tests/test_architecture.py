@@ -14,6 +14,7 @@ CORE_MODULES = [
     "mmrag.workspace",
     "mmrag.services",
     "mmrag.figure_descriptions",
+    "mmrag.indexing",
 ]
 # Imports the module named in argv[1] in a fresh interpreter and prints the adapter libraries
 # that came with it.
