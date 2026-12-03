@@ -128,6 +128,8 @@ def format_ask_result(result: AskResult, *, show_context: bool) -> str:
         "",
         "Figures sent",
     ]
+    if not result.retrieval.figures:
+        lines.append("  none")
     for figure, path in zip(result.retrieval.figures, result.figure_paths, strict=True):
         lines.append(f"  {figure.figure_id}  {path}")
         description = result.context.descriptions.get(figure.figure_id)

@@ -66,10 +66,21 @@ class RankedFigure:
 
 @dataclass(frozen=True, slots=True)
 class RetrievalRequest:
-    """Which approach supplies the figures, and how many items are sent."""
+    """Which approach supplies the figures, and how many items are sent.
+
+    With min_figure_score set, a figure is sent only when its cosine score reaches it: the
+    description score for hybrid, the image score for full, either of the two for combined.
+    Scores depend on the embedding model, so read them in `ask` output before choosing one.
+    """
 
     approach: Approach
     limits: Limits
+    min_figure_score: float | None = None
+
+    def __post_init__(self) -> None:
+        score = self.min_figure_score
+        if score is not None and not -1.0 <= score <= 1.0:
+            raise ValueError(f"min_figure_score must be from -1 to 1, got {score}.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +126,21 @@ def _ranked(hits: list[SearchHit]) -> tuple[RankedFigure, ...]:
     return tuple(RankedFigure(hit.reference_id, hit.score) for hit in hits)
 
 
+def _figures_reaching(
+    rankings: Mapping[FigureRoute, tuple[RankedFigure, ...]], approach: Approach, minimum: float
+) -> frozenset[str]:
+    """Figures whose cosine reaches the minimum on a route the approach searches."""
+    routes: tuple[FigureRoute, ...] = (
+        ("description", "image") if approach == "combined" else (APPROACH_ROUTE[approach],)
+    )
+    return frozenset(
+        ranked.figure_id
+        for route in routes
+        for ranked in rankings[route]
+        if ranked.score >= minimum
+    )
+
+
 def retrieve(
     services: Services, corpus: Corpus, query: Vector, request: RetrievalRequest
 ) -> Retrieval:
@@ -133,7 +159,11 @@ def retrieve(
     if "description" in rankings and "image" in rankings:
         rankings["combined"] = fuse_figure_rankings(rankings["description"], rankings["image"])
     figure_map = figures_by_id(corpus)
-    sent = rankings[APPROACH_ROUTE[request.approach]][: request.limits.top_k_images]
+    candidates = rankings[APPROACH_ROUTE[request.approach]]
+    if request.min_figure_score is not None:
+        passing = _figures_reaching(rankings, request.approach, request.min_figure_score)
+        candidates = tuple(f for f in candidates if f.figure_id in passing)
+    sent = candidates[: request.limits.top_k_images]
     return Retrieval(
         approach=request.approach,
         chunks=chunks,

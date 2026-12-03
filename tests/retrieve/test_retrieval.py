@@ -121,3 +121,50 @@ def test_route_labels_name_the_approach_first() -> None:
     assert ROUTE_LABELS["image"] == "full (by image)"
     assert ROUTE_LABELS["combined"] == "combined (fused)"
     assert ROUTE_LABELS["page_adjacency"].startswith("page adjacency")
+
+
+def _ids_with_minimum(services: Services, approach: Approach, minimum: float) -> list[str]:
+    request = RetrievalRequest(approach, Limits(top_k_images=5), min_figure_score=minimum)
+    return [f.figure_id for f in retrieve(services, _corpus(), QUERY, request).figures]
+
+
+@pytest.mark.parametrize(
+    ("approach", "expected"),
+    [
+        ("hybrid", ["d:p1:f1", "d:p2:f1"]),
+        ("full", ["d:p3:f1", "d:p4:f1"]),
+    ],
+)
+def test_min_figure_score_drops_figures_below_it_on_the_approach_route(
+    tmp_path: Path, approach: Approach, expected: list[str]
+) -> None:
+    services = _services(tmp_path, DESCRIPTION, IMAGE)
+    assert _ids_with_minimum(services, approach, 0.75) == expected
+
+
+def test_min_figure_score_keeps_a_combined_figure_that_reaches_it_on_either_route(
+    tmp_path: Path,
+) -> None:
+    services = _services(tmp_path, DESCRIPTION, IMAGE)
+    assert set(_ids_with_minimum(services, "combined", 0.75)) == {
+        "d:p1:f1",
+        "d:p2:f1",
+        "d:p3:f1",
+        "d:p4:f1",
+    }
+
+
+def test_min_figure_score_can_leave_no_figure(tmp_path: Path) -> None:
+    services = _services(tmp_path, DESCRIPTION, IMAGE)
+    assert _ids_with_minimum(services, "hybrid", 0.95) == []
+
+
+def test_without_min_figure_score_the_top_figures_are_always_sent(tmp_path: Path) -> None:
+    services = _services(tmp_path, DESCRIPTION, IMAGE)
+    assert _ids(services, "hybrid", top_k_images=5) == [f"d:p{page}:f1" for page in range(1, 6)]
+
+
+@pytest.mark.parametrize("minimum", [-1.5, 1.01])
+def test_min_figure_score_outside_minus_one_to_one_is_refused(minimum: float) -> None:
+    with pytest.raises(ValueError, match="min_figure_score"):
+        RetrievalRequest("hybrid", Limits(), min_figure_score=minimum)
