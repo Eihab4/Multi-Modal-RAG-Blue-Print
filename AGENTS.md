@@ -2,7 +2,7 @@
 
 These rules are mandatory for every person and every AI agent that writes code here. Read this file to the end before you write, change or commit anything. If a rule cannot be met, stop and say so; do not work around it.
 
-Where a rule can be checked by a tool, it should be checked by a tool. None is set up yet (see "Enforcement"), so until then a human reviewer checks every rule.
+Where a rule can be checked by a tool, it should be checked by a tool. The tools that exist are listed under "Enforcement"; a human reviewer checks every other rule.
 
 ## 1. Scope and authority (AI agents)
 
@@ -179,7 +179,9 @@ Checked by tools on every run of the four commands in section 14:
 - mypy in strict mode with the pydantic plugin.
 - pytest with warnings as errors, a network guard that fails any socket connection in a test, and a test of the 1000-line limit.
 
-Still checked by a reviewer: nesting depth, naming, comments, logging style and test quality. There is no pipeline yet.
+GitHub Actions runs the four commands on Python 3.12, 3.13 and 3.14 for every pull request and every push to `main` (`.github/workflows/checks.yml`).
+
+Still checked by a reviewer: nesting depth, naming, comments, logging style and test quality.
 
 ## Commands
 
