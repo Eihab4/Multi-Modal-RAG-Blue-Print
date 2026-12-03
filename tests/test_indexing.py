@@ -194,3 +194,44 @@ def test_indexed_approaches_after_hybrid_ingest(tmp_path: Path) -> None:
     services = make_services(tmp_path / "ws")
     ingest(services, [two_page_pdf(tmp_path / "doc.pdf")], "hybrid")
     assert indexed_approaches(services, _corpus(tmp_path / "ws")) == frozenset({"hybrid"})
+
+
+def test_text_checkpoints_stay_within_the_character_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(indexing, "CHECKPOINT_TEXT_CHARS", 25, raising=False)
+    pdf = text_only_pdf(tmp_path / "doc.pdf", ["first page text", "second page text", "third"])
+    embedder = FakeEmbedder()
+    ingest(make_services(tmp_path / "ws", embedder), [pdf], "hybrid")
+    assert embedder.calls == [("embed_documents", 1), ("embed_documents", 2)]
+
+
+def test_image_checkpoints_stay_within_the_byte_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pdf = two_page_pdf(tmp_path / "doc.pdf")
+    ingest(make_services(tmp_path / "probe"), [pdf], "hybrid")
+    figure = _corpus(tmp_path / "probe").documents[0].figures[0]
+    png_size = len(make_services(tmp_path / "probe").workspace.read_figure(figure))
+    monkeypatch.setattr(indexing, "CHECKPOINT_IMAGE_BYTES", png_size + 1, raising=False)
+    embedder = FakeEmbedder()
+    ingest(make_services(tmp_path / "ws", embedder), [pdf], "full")
+    assert [call for call in embedder.calls if call[0] == "embed_images"] == [
+        ("embed_images", 1),
+        ("embed_images", 1),
+    ]
+
+
+def test_changed_llm_raises_before_any_embedding_call(tmp_path: Path) -> None:
+    ingest(
+        make_services(tmp_path / "ws", llm=RecordingLLM(model_id="fake:a")),
+        [two_page_pdf(tmp_path / "doc.pdf")],
+        "hybrid",
+    )
+    other = two_page_pdf(tmp_path / "other.pdf")
+    other.write_bytes(other.read_bytes() + b"\n% another file\n")
+    embedder = FakeEmbedder()
+    services = make_services(tmp_path / "ws", embedder, RecordingLLM(model_id="fake:b"))
+    with pytest.raises(IndexMismatchError):
+        ingest(services, [other], "combined")
+    assert embedder.calls == []

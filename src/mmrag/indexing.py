@@ -54,8 +54,14 @@ from mmrag.services import Services, require_multimodal
 
 logger = logging.getLogger(__name__)
 
+# Each checkpoint is meant to be one provider request, so a stop never throws away a finished
+# request. These stay within the default embedder's per-request limits (20 texts and 24,000
+# characters including its document prefix; 6 images and 14,000,000 bytes); a provider with
+# smaller limits splits a checkpoint, and a stop inside it repeats the part already sent.
 TEXTS_PER_CHECKPOINT = 20
+CHECKPOINT_TEXT_CHARS = 20_000
 IMAGES_PER_CHECKPOINT = 6
+CHECKPOINT_IMAGE_BYTES = 14_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +108,11 @@ class _Progress:
 def ingest(services: Services, pdf_paths: Sequence[Path], approach: Approach) -> IngestSummary:
     """Index the PDFs for the approach; finished calls are never repeated on a re-run."""
     corpus, documents = _load_documents(services, pdf_paths)
+    if approach in ("hybrid", "combined"):
+        # A changed LLM or prompt is caught before anything is paid for, text included.
+        check_description_model(
+            services.store.stored(), services.workspace.load_descriptions(), services.llm.model_id
+        )
     progress = _Progress()
     _log_plan(services, corpus, approach)
     _index_text_chunks(services, corpus, progress)
@@ -247,49 +258,79 @@ def _embed_texts(
     items: Sequence[tuple[_Wanted, str]],
     progress: _Progress,
 ) -> None:
-    size = TEXTS_PER_CHECKPOINT
-    for start in range(0, len(items), size):
-        batch = items[start : start + size]
+    done = 0
+    for batch in _text_checkpoints(items):
         vectors = services.embedder.embed_documents([text for _, text in batch])
         progress.embedding_batches += 1
         _store_batch(services, kind, [item for item, _ in batch], vectors)
         progress.records_added[kind] += len(batch)
+        done += len(batch)
         logger.info(
             "embedding_batch_stored",
-            extra={"record_kind": kind, "done": start + len(batch), "total": len(items)},
+            extra={"record_kind": kind, "done": done, "total": len(items)},
         )
+
+
+def _text_checkpoints(items: Sequence[tuple[_Wanted, str]]) -> list[list[tuple[_Wanted, str]]]:
+    """Groups in order within TEXTS_PER_CHECKPOINT texts and CHECKPOINT_TEXT_CHARS."""
+    batches: list[list[tuple[_Wanted, str]]] = []
+    current: list[tuple[_Wanted, str]] = []
+    size = 0
+    for item in items:
+        length = len(item[1])
+        if current and (
+            len(current) == TEXTS_PER_CHECKPOINT or size + length > CHECKPOINT_TEXT_CHARS
+        ):
+            batches.append(current)
+            current, size = [], 0
+        current.append(item)
+        size += length
+    if current:
+        batches.append(current)
+    return batches
 
 
 def _index_figure_images(services: Services, corpus: Corpus, progress: _Progress) -> None:
     """The full approach's figure vectors: each figure image embedded as it is."""
-    embedder = require_multimodal(services.embedder)
+    require_multimodal(services.embedder)
     figures = {figure.figure_id: figure for figure in all_figures(corpus)}
     pending = _pending(services.store.stored(), _image_wanted(corpus))
-    size = IMAGES_PER_CHECKPOINT
-    for start in range(0, len(pending), size):
-        batch = pending[start : start + size]
-        images = [
-            ImageInput(services.workspace.read_figure(figures[item.reference_id]), "image/png")
-            for item in batch
-        ]
-        try:
-            vectors = embedder.embed_images(images)
-        except ProviderRequestError as error:
-            ids = ", ".join(item.reference_id for item in batch)
-            raise ProviderRequestError(f"{error} Figures in this request: {ids}.") from error
-        progress.embedding_batches += 1
-        _store_batch(services, "image", batch, vectors)
-        progress.records_added["image"] += len(batch)
-        logger.info(
-            "embedding_batch_stored",
-            extra={"record_kind": "image", "done": start + len(batch), "total": len(pending)},
-        )
+    batch: list[tuple[_Wanted, bytes]] = []
+    size = 0
+    for item in pending:
+        png = services.workspace.read_figure(figures[item.reference_id])
+        if batch and (
+            len(batch) == IMAGES_PER_CHECKPOINT or size + len(png) > CHECKPOINT_IMAGE_BYTES
+        ):
+            _embed_image_batch(services, batch, progress, len(pending))
+            batch, size = [], 0
+        batch.append((item, png))
+        size += len(png)
+    if batch:
+        _embed_image_batch(services, batch, progress, len(pending))
+
+
+def _embed_image_batch(
+    services: Services, batch: Sequence[tuple[_Wanted, bytes]], progress: _Progress, total: int
+) -> None:
+    embedder = require_multimodal(services.embedder)
+    try:
+        vectors = embedder.embed_images([ImageInput(png, "image/png") for _, png in batch])
+    except ProviderRequestError as error:
+        ids = ", ".join(item.reference_id for item, _ in batch)
+        raise ProviderRequestError(f"{error} Figures in this request: {ids}.") from error
+    progress.embedding_batches += 1
+    _store_batch(services, "image", [item for item, _ in batch], vectors)
+    progress.records_added["image"] += len(batch)
+    logger.info(
+        "embedding_batch_stored",
+        extra={"record_kind": "image", "done": progress.records_added["image"], "total": total},
+    )
 
 
 def _index_figure_descriptions(services: Services, corpus: Corpus, progress: _Progress) -> None:
     """The hybrid approach's figure vectors: an LLM description of each figure, embedded."""
     cache = services.workspace.load_descriptions()
-    check_description_model(services.store.stored(), cache, services.llm.model_id)
     figures = all_figures(corpus)
     to_describe = [
         f for f in figures if find_description(cache, f.png_sha256, services.llm.model_id) is None

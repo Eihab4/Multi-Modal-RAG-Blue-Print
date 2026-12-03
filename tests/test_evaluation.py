@@ -238,3 +238,13 @@ def test_result_carries_descriptions_and_settings(tmp_path: Path) -> None:
     )
     assert result.limits == Limits()
     assert result.refused_figures == ()
+
+
+def test_blocked_answer_is_recorded_and_not_requested_again(tmp_path: Path) -> None:
+    root = _indexed(tmp_path, one_figure_pdf(tmp_path / "doc.pdf"))
+    path = _questions(tmp_path, TEXT_QUESTION)
+    result = _run(make_services(root, llm=RecordingLLM([""])), path)
+    assert result.question_results[0].answers["hybrid"].text == "(no answer: blocked)"
+    llm = RecordingLLM()
+    _run(make_services(root, llm=llm), path)
+    assert llm.requests == []

@@ -185,3 +185,15 @@ def test_requests_are_logged_without_content(caplog: pytest.LogCaptureFixture) -
     assert records[0].__dict__["input_kind"] == "text"
     assert records[0].__dict__["input_count"] == 1
     assert all("secret words" not in str(vars(record)) for record in caplog.records)
+
+
+def test_indexer_checkpoints_fit_one_request_each() -> None:
+    from mmrag import indexing
+    from mmrag.providers import gemini_client, gemini_embedder
+
+    prefix = len(gemini_embedder.format_document(""))
+    text_budget = indexing.CHECKPOINT_TEXT_CHARS + indexing.TEXTS_PER_CHECKPOINT * prefix
+    assert text_budget <= gemini_embedder.MAX_TEXT_CHARS_PER_REQUEST
+    assert indexing.TEXTS_PER_CHECKPOINT <= gemini_embedder.TEXTS_PER_REQUEST
+    assert indexing.IMAGES_PER_CHECKPOINT <= gemini_embedder.IMAGES_PER_REQUEST
+    assert indexing.CHECKPOINT_IMAGE_BYTES <= gemini_client.MAX_INLINE_BYTES_PER_REQUEST

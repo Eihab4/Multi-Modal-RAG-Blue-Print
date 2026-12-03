@@ -25,7 +25,7 @@ from mmrag.answering import (
     generate_answer,
 )
 from mmrag.corpus import all_chunks, all_figures, check_chunking, figures_by_id
-from mmrag.errors import IndexNotBuiltError, QuestionFileError
+from mmrag.errors import EmptyResponseError, IndexNotBuiltError, QuestionFileError
 from mmrag.figure_descriptions import (
     PROMPT_SHA256,
     description_texts_by_hash,
@@ -33,7 +33,7 @@ from mmrag.figure_descriptions import (
 )
 from mmrag.hashing import sha256_bytes
 from mmrag.indexing import ensure_indexed
-from mmrag.interfaces import MultimodalEmbedder
+from mmrag.interfaces import MultimodalEmbedder, MultimodalLLM
 from mmrag.retrieval import (
     FigureRoute,
     Limits,
@@ -276,6 +276,19 @@ def _parts(services: Services, item: _Retrieved, arm: AnswerArm) -> list[str | I
     return build_answer_parts(item.question.question, retrieval, context)
 
 
+def _request_answer(
+    llm: MultimodalLLM, key: str, parts: Sequence[str | ImageInput]
+) -> CachedAnswer:
+    """One answer; a blocked or empty answer is kept too, so it is never paid for again."""
+    try:
+        response = generate_answer(llm, parts)
+    except EmptyResponseError as error:
+        return CachedAnswer(key, f"(no answer: {error})", None, None, False)
+    return CachedAnswer(
+        key, response.text, response.input_tokens, response.output_tokens, response.truncated
+    )
+
+
 def _answer_all(
     services: Services, retrieved: Sequence[_Retrieved]
 ) -> list[dict[AnswerArm, CachedAnswer]]:
@@ -303,14 +316,7 @@ def _answer_all(
         answers: dict[AnswerArm, CachedAnswer] = {}
         for arm, key in plan:
             if key not in cache:
-                response = generate_answer(llm, _parts(services, item, arm))
-                cache[key] = CachedAnswer(
-                    key,
-                    response.text,
-                    response.input_tokens,
-                    response.output_tokens,
-                    response.truncated,
-                )
+                cache[key] = _request_answer(llm, key, _parts(services, item, arm))
                 workspace.save_answers(cache)
                 requested += 1
             answers[arm] = cache[key]
