@@ -16,6 +16,8 @@ CORE_MODULES = [
     "mmrag.figure_descriptions",
     "mmrag.indexing",
     "mmrag.formatting",
+    "mmrag.fusion",
+    "mmrag.retrieval",
 ]
 # Imports the module named in argv[1] in a fresh interpreter and prints the adapter libraries
 # that came with it.
