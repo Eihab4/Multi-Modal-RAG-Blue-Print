@@ -1,10 +1,13 @@
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 import mmrag
-from mmrag.cli import main
+from mmrag.cli import main, open_services
+from mmrag.config import load_settings
+from mmrag.stores.numpy_store import NumpyVectorStore
 
 
 def test_help_lists_the_program_name(capsys: pytest.CaptureFixture[str]) -> None:
@@ -36,3 +39,14 @@ def test_python_dash_m_runs_the_cli() -> None:
     )
     assert completed.returncode == 0
     assert mmrag.__version__ in completed.stdout
+
+
+def test_open_services_wires_workspace_and_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    monkeypatch.setenv("MMRAG_DATA_DIR", str(tmp_path / "ws"))
+    services = open_services(load_settings(env_file=None))
+    assert services.workspace.root == tmp_path / "ws"
+    assert isinstance(services.store, NumpyVectorStore)
+    assert not (tmp_path / "ws").exists()
