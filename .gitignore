@@ -9,3 +9,9 @@ wheels/
 # Virtual environments
 .venv
 .env
+
+# Local notes for Claude Code
+CLAUDE.md
+
+# Workspace written by mmrag
+.mmrag/

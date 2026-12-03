@@ -1,19 +1,82 @@
 [project]
 name = "multi-modal-rag-blue-print"
 version = "0.1.0"
-description = "Add your description here"
+description = "A blueprint for multimodal RAG over PDFs: hybrid, full and combined approaches compared."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "faiss-cpu>=1.16.0",
     "google-genai>=3.6.1",
-    "langchain>=1.5.2",
-    "langchain-community>=0.4.2",
-    "langchain-core>=1.8.5",
-    "langchain-google-genai>=4.5.4",
+    "httpx2>=2.17.0",
     "langchain-text-splitters>=1.2.0",
     "numpy>=2.5.5",
     "pillow>=13.0.0",
-    "pymupdf>=2.2",
-    "scikit-learn>=1.9.1",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "pypdfium2>=5.15.2",
 ]
+
+[project.scripts]
+mmrag = "mmrag.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.28,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "mmrag"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+# Ruff formats Python code blocks inside Markdown. The design and plan documents in docs/
+# hold sketches that are not meant to be formatted code; README.md stays checked.
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF", "T10", "T20", "PLR0913"]
+
+[tool.ruff.lint.pylint]
+# AGENTS.md section 9: at most 4 parameters (self is not counted).
+max-args = 4
+
+[tool.ruff.lint.per-file-ignores]
+# assert is how pytest checks results.
+"tests/**/*.py" = ["S101"]
+"src/mmrag/cli.py" = ["T20"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unused_configs = true
+files = ["src", "tests"]
+plugins = ["pydantic.mypy"]
+# pypdfium2 ships no type information. Following its untyped source lets mypy catch misspelt
+# names; every value from it is Any and is converted at the boundary in the one module that
+# imports it.
+untyped_calls_exclude = ["pypdfium2"]
+
+[[tool.mypy.overrides]]
+module = ["pypdfium2", "pypdfium2.*", "pypdfium2_raw", "pypdfium2_raw.*"]
+follow_untyped_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["tests"]
+# langsmith (installed through langchain-core, which langchain-text-splitters needs) registers a
+# pytest plugin whose import raises DeprecationWarnings on Python 3.14; with warnings as errors
+# pytest could not start, so the plugin is switched off by its entry-point name.
+addopts = ["-ra", "--import-mode=importlib", "-p", "no:langsmith_plugin"]
+strict = true
+filterwarnings = ["error"]

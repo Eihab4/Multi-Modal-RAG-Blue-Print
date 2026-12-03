@@ -35,13 +35,21 @@ Each is required. When two pull apart, the earlier one wins.
 
 1. **KISS.** The simplest design that solves the problem in front of you. Clever code is a defect.
 2. **YAGNI.** Build what the current task needs. No options, layers, parameters or abstractions for a future nobody asked for.
-3. **Separation of concerns.** The repository has no module layout yet; it holds only `main.py`. When code is added, each of these goes in its own module:
-   - entry points (`main.py`, and any command or API added later): read the input, call the core logic, turn its result or its error into output. No product rules.
+3. **Separation of concerns.** Each of these goes in its own module:
+   - entry points (`src/mmrag/cli.py` and `__main__.py`, and any command or API added later): read the input, call the core logic, turn its result or its error into output. No product rules.
    - core logic: the rules of the product. It raises its own exceptions and knows nothing about how it was called.
    - outside services (for example a model provider or a data store): one module per provider, behind an interface the core logic depends on.
    - schemas: the shapes that cross a boundary.
 
-   The first task that adds a package decides the directory names and records them here.
+   Layout (modules are added by the tasks of `docs/superpowers/plans/2026-12-03-multimodal-rag-blueprint.md`; a module not yet present is planned), all under `src/mmrag/`:
+   - `cli.py` and `__main__.py`: entry point and composition root; the only place that prints and that builds real providers, in `open_services`.
+   - `formatting.py`: text the command line prints.
+   - `config.py`: settings; the only reader of the environment.
+   - `errors.py`, `hashing.py`, `schemas.py` (value types), `interfaces.py` (Protocols only).
+   - `services.py`: the `Services` bundle, `require_multimodal`, `default_approach`; core, depends on interfaces only.
+   - core logic: `chunking.py`, `corpus.py`, `figure_descriptions.py`, `indexing.py`, `fusion.py`, `retrieval.py`, `answering.py`, `metrics.py`, `evaluation.py`, `report.py`, `provider_check.py`.
+   - `workspace.py`: reads and writes the JSON files and figures under `.mmrag/`, and owns `write_atomically`.
+   - outside services: `pdf/pdfium_extractor.py`; `stores/numpy_store.py`, which reads and writes `index.npz` only, through `write_atomically`; `providers/`.
 4. **SOLID.**
    - Single responsibility: one reason to change.
    - Open/closed: prefer adding code over editing working code, unless that makes the design less simple (KISS wins).
@@ -96,7 +104,7 @@ Each is required. When two pull apart, the earlier one wins.
 
 ## 9. File size and complexity
 
-- No file is longer than 1000 lines. There is no exception in this repository.
+- No file is longer than 1000 lines. There is no exception in this repository. No Python file under `src/` or `tests/` is longer than 1000 lines; a test enforces it.
 - Split by responsibility well before the limit.
 - A function stays short enough to read without scrolling: aim for at most 4 parameters (pass an object beyond that), nesting no deeper than 3, and one job.
 
@@ -131,14 +139,12 @@ Each is required. When two pull apart, the earlier one wins.
 
 ## 14. Before every commit and every push
 
-Ruff, mypy and pytest are not dependencies of this project yet (see "Enforcement"), so these commands do not run today. Once they are added, run all of them and commit only when every one passes:
+Run all of these and commit only when every one passes:
 
 1. `uv run ruff check .`
 2. `uv run ruff format --check .`
 3. `uv run mypy .`
 4. `uv run pytest`
-
-Until then, say in your report that the checks could not be run. Do not report them as passed.
 
 Further rules:
 
@@ -166,23 +172,24 @@ End every task with:
 
 ## Enforcement
 
-No tool checks anything today:
+Checked by tools on every run of the four commands in section 14:
 
-- `pyproject.toml` has no dependencies and no Ruff, mypy or pytest settings.
-- There is no `tests` directory, no pre-commit hook and no pipeline.
+- Ruff rule sets E, F, I, B, UP, S, SIM, RUF, T10 (no `breakpoint()`), T20 (no `print` outside `src/mmrag/cli.py`) and PLR0913 (at most 4 parameters, tests included); `ruff format`.
+- mypy in strict mode with the pydantic plugin.
+- pytest with warnings as errors, a network guard that fails any socket connection in a test, and a test of the 1000-line limit.
 
-The first setup task, with approval for the dependencies, should add Ruff, mypy in strict mode and pytest as development dependencies, configure them in `pyproject.toml`, and update this section and section 14 to say what is then checked. A later task that sets up a pipeline should run the four checks on every push.
-
-Until then a reviewer checks every rule in this file, including the file length limit, the complexity and parameter limits, and the ban on `print` and `breakpoint()`.
+Still checked by a reviewer: nesting depth, naming, comments, logging style and test quality. There is no pipeline yet.
 
 ## Commands
 
 ```bash
-uv sync             # create the virtual environment and install dependencies
-uv run main.py      # run the program
+uv sync                  # create the virtual environment and install dependencies
+uv run mmrag --help      # list the commands
+uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest   # the four checks
 ```
 
 ## Stack
 
-- Python 3.14. Dependencies are managed with uv; there are none yet.
-- The only code is `main.py`, which prints a greeting.
+- Python 3.14; dependencies are managed with uv and packaged with uv_build as `mmrag`.
+- google-genai (Gemini), pypdfium2, NumPy, Pillow, langchain-text-splitters (chunking only), pydantic and pydantic-settings.
+- Development tools: Ruff, mypy, pytest.
