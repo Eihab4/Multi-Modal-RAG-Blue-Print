@@ -1,0 +1,237 @@
+{
+  "format_version": 1,
+  "questions": [
+    {
+      "id": "t1",
+      "question": "What airflow rate was the dust collector's fan designed to move?",
+      "needs": "text",
+      "pages": [
+        "csb-us-ink-case-study:p6"
+      ],
+      "evidence_strings": [
+        "3,300 cubic feet per minute"
+      ],
+      "relevant_figure_ids": [],
+      "figure_kind": null,
+      "evidence_type": null,
+      "reference_answer": "About 3,300 cubic feet per minute, from a 25-horsepower fan."
+    },
+    {
+      "id": "t2",
+      "question": "What is the open cup flash point of the mineral seal oil used in the black ink?",
+      "needs": "text",
+      "pages": [
+        "csb-us-ink-case-study:p8"
+      ],
+      "evidence_strings": [
+        "Open cup flash point 360°F 275°F"
+      ],
+      "relevant_figure_ids": [],
+      "figure_kind": null,
+      "evidence_type": null,
+      "reference_answer": "275°F (the Raffene oil's is 360°F)."
+    },
+    {
+      "id": "t3",
+      "question": "What minimum ignition energy was measured for Gilsonite dust clouds?",
+      "needs": "text",
+      "pages": [
+        "csb-us-ink-case-study:p17",
+        "csb-us-ink-case-study:p18"
+      ],
+      "evidence_strings": [
+        "Dust cloud minimum ignition energy <3 mJ",
+        "less than 3 millijoules"
+      ],
+      "relevant_figure_ids": [],
+      "figure_kind": null,
+      "evidence_type": null,
+      "reference_answer": "Less than 3 millijoules."
+    },
+    {
+      "id": "t4",
+      "question": "Which tested dust sample had the highest KST value?",
+      "needs": "text",
+      "pages": [
+        "csb-us-ink-case-study:p18"
+      ],
+      "evidence_strings": [
+        "Gilsonite (second sample) 97% <75 µm 7.5 235"
+      ],
+      "relevant_figure_ids": [],
+      "figure_kind": null,
+      "evidence_type": null,
+      "reference_answer": "The second Gilsonite sample, at 235 bar-m/sec."
+    },
+    {
+      "id": "t5",
+      "question": "How many pounds of dust fines filled the collector's hopper and fines chute?",
+      "needs": "text",
+      "pages": [
+        "csb-us-ink-case-study:p23"
+      ],
+      "evidence_strings": [
+        "approximately 322 pounds of dust fines"
+      ],
+      "relevant_figure_ids": [],
+      "figure_kind": null,
+      "evidence_type": null,
+      "reference_answer": "About 322 pounds, after 2 days of operation."
+    },
+    {
+      "id": "t6",
+      "question": "How long was the operational training the operators received for the new system?",
+      "needs": "text",
+      "pages": [
+        "csb-us-ink-case-study:p9"
+      ],
+      "evidence_strings": [
+        "15 minutes of operational training"
+      ],
+      "relevant_figure_ids": [],
+      "figure_kind": null,
+      "evidence_type": null,
+      "reference_answer": "15 minutes."
+    },
+    {
+      "id": "f1",
+      "question": "What runs along the wall behind the three tanks?",
+      "needs": "figure",
+      "pages": [
+        "csb-us-ink-case-study:p3"
+      ],
+      "evidence_strings": [],
+      "relevant_figure_ids": [
+        "csb-us-ink-case-study:p3:f1"
+      ],
+      "figure_kind": "diagram",
+      "evidence_type": "printed_text",
+      "reference_answer": "A mezzanine (an elevated walkway)."
+    },
+    {
+      "id": "f2",
+      "question": "Which three pieces of equipment are highlighted in red in the drawing of the dust handling equipment?",
+      "needs": "figure",
+      "pages": [
+        "csb-us-ink-case-study:p5"
+      ],
+      "evidence_strings": [],
+      "relevant_figure_ids": [
+        "csb-us-ink-case-study:p5:f1"
+      ],
+      "figure_kind": "diagram",
+      "evidence_type": "visual",
+      "reference_answer": "The dust collector, the HEPA filter housing and the bag dump station."
+    },
+    {
+      "id": "f3",
+      "question": "How many milliseconds after the suppression system detected the explosion was it put out?",
+      "needs": "figure",
+      "pages": [
+        "csb-us-ink-case-study:p14"
+      ],
+      "evidence_strings": [],
+      "relevant_figure_ids": [
+        "csb-us-ink-case-study:p14:f1"
+      ],
+      "figure_kind": "chart",
+      "evidence_type": "printed_text",
+      "reference_answer": "30 ms after detection (detection and agent discharge at 0 ms, explosion suppressed at 30 ms)."
+    },
+    {
+      "id": "f4",
+      "question": "Which colour marks duct section 4?",
+      "needs": "figure",
+      "pages": [
+        "csb-us-ink-case-study:p16"
+      ],
+      "evidence_strings": [],
+      "relevant_figure_ids": [
+        "csb-us-ink-case-study:p16:f1"
+      ],
+      "figure_kind": "diagram",
+      "evidence_type": "visual",
+      "reference_answer": "Orange."
+    },
+    {
+      "id": "f5",
+      "question": "What colour are the bolts around the flange that holds the white canister on the side of the rooftop hopper?",
+      "needs": "figure",
+      "pages": [
+        "csb-us-ink-case-study:p7"
+      ],
+      "evidence_strings": [],
+      "relevant_figure_ids": [
+        "csb-us-ink-case-study:p7:f1"
+      ],
+      "figure_kind": "photo",
+      "evidence_type": "visual",
+      "reference_answer": "Blue."
+    },
+    {
+      "id": "f6",
+      "question": "What do the words on the warning tape around the bag emptying equipment say?",
+      "needs": "figure",
+      "pages": [
+        "csb-us-ink-case-study:p4"
+      ],
+      "evidence_strings": [],
+      "relevant_figure_ids": [
+        "csb-us-ink-case-study:p4:f1"
+      ],
+      "figure_kind": "photo",
+      "evidence_type": "printed_text",
+      "reference_answer": "KEEP AREA CLEAR, on yellow and black tape."
+    },
+    {
+      "id": "f7",
+      "question": "According to the date stamp on the photo of the inlet riser, when was it taken?",
+      "needs": "figure",
+      "pages": [
+        "csb-us-ink-case-study:p7"
+      ],
+      "evidence_strings": [],
+      "relevant_figure_ids": [
+        "csb-us-ink-case-study:p7:f2"
+      ],
+      "figure_kind": "photo",
+      "evidence_type": "printed_text",
+      "reference_answer": "11/15/2012 at 14:50."
+    },
+    {
+      "id": "f8",
+      "question": "What measuring tool lies next to the cut ends of the clogged vacuum lines?",
+      "needs": "figure",
+      "pages": [
+        "csb-us-ink-case-study:p21"
+      ],
+      "evidence_strings": [],
+      "relevant_figure_ids": [
+        "csb-us-ink-case-study:p21:f1"
+      ],
+      "figure_kind": "photo",
+      "evidence_type": "visual",
+      "reference_answer": "A ruler (a forensic scale) standing beside the duct ends."
+    },
+    {
+      "id": "b1",
+      "question": "Which of the three tanks stands nearest to the room the operator went to in order to check the tank temperatures?",
+      "needs": "both",
+      "pages": [
+        "csb-us-ink-case-study:p4",
+        "csb-us-ink-case-study:p10",
+        "csb-us-ink-case-study:p3"
+      ],
+      "evidence_strings": [
+        "monitor tank weights and temperatures from a control room adjacent to the pre-mix room",
+        "the operator went to the control room to check the mixing tank temperature"
+      ],
+      "relevant_figure_ids": [
+        "csb-us-ink-case-study:p3:f1"
+      ],
+      "figure_kind": "diagram",
+      "evidence_type": "layout",
+      "reference_answer": "T-106: the control room adjoins the T-106 end of the pre-mix room."
+    }
+  ]
+}
