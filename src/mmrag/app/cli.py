@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from mmrag import __version__
+from mmrag.app.api import open_services
 from mmrag.app.formatting import (
     format_ask_result,
     format_check_report,
@@ -40,10 +41,7 @@ from mmrag.evaluate.evaluation import CompareOptions, load_questions, run_compar
 from mmrag.evaluate.report import write_report
 from mmrag.generate.answering import MAX_QUESTION_CHARS, ask
 from mmrag.ingest.indexing import indexed_approaches, ingest
-from mmrag.ingest.pdfium_extractor import PdfiumExtractor
-from mmrag.providers import build_embedder, build_llm
 from mmrag.retrieve.retrieval import MAX_TOP_K, Limits, RetrievalRequest
-from mmrag.stores.numpy_store import NumpyVectorStore
 
 logger = logging.getLogger(__name__)
 
@@ -113,15 +111,6 @@ def exit_code_for(error: MmragError) -> int:
     return 1
 
 
-def open_services(settings: Settings) -> Services:
-    """Build the real providers, the workspace, the vector store and the PDF extractor."""
-    workspace = Workspace(settings.data_dir)
-    embedder = build_embedder(settings)
-    llm = build_llm(settings)
-    store = NumpyVectorStore(workspace.index_path, embedding_model_id=embedder.model_id)
-    return Services(workspace, embedder, llm, store, PdfiumExtractor())
-
-
 def _approach_for(services: Services, chosen: Approach | None) -> Approach:
     if chosen is not None:
         return chosen
@@ -167,7 +156,7 @@ def _ask_command(args: argparse.Namespace, settings: Settings) -> int:
     chosen: Approach | None = args.approach
     limits = Limits(top_k_text=args.top_k_text, top_k_images=args.top_k_images)
     services = open_services(settings)
-    request = RetrievalRequest(_approach_for(services, chosen), limits)
+    request = RetrievalRequest(_approach_for(services, chosen), limits, args.min_figure_score)
     result = ask(services, question, request)
     print(format_ask_result(result, show_context=args.show_context))
     return 0
@@ -227,6 +216,16 @@ def _top_k(value: str) -> int:
     return number
 
 
+def _min_figure_score(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a number") from error
+    if not -1.0 <= number <= 1.0:
+        raise argparse.ArgumentTypeError(f"must be from -1 to 1, got {number}")
+    return number
+
+
 def _question(value: str) -> str:
     if not value.strip() or len(value.strip()) > MAX_QUESTION_CHARS:
         raise argparse.ArgumentTypeError(
@@ -269,6 +268,13 @@ def build_parser() -> argparse.ArgumentParser:
     ask_parser.add_argument("--top-k-text", type=_top_k, default=defaults.top_k_text, metavar="N")
     ask_parser.add_argument(
         "--top-k-images", type=_top_k, default=defaults.top_k_images, metavar="N"
+    )
+    ask_parser.add_argument(
+        "--min-figure-score",
+        type=_min_figure_score,
+        default=None,
+        metavar="SCORE",
+        help="send only figures whose cosine score reaches SCORE (-1 to 1); default: no minimum",
     )
     ask_parser.add_argument(
         "--show-context", action="store_true", help="also print the chunks and descriptions sent"

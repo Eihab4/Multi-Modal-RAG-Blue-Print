@@ -55,7 +55,7 @@ class FormSpec:
     bbox: Box
     matrix: Matrix = IDENTITY
     images: tuple[tuple[str, RasterImage], ...] = ()
-    forms: tuple[tuple[str, FormSpec], ...] = ()
+    forms: tuple[tuple[str, "FormSpec"], ...] = ()
 
 
 @dataclass(frozen=True)

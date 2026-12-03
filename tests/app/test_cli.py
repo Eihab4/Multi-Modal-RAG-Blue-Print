@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 import mmrag
-from mmrag.app.cli import main, open_services
+from mmrag.app.api import open_services
+from mmrag.app.cli import main
 from mmrag.core.config import load_settings
 from mmrag.stores.numpy_store import NumpyVectorStore
 

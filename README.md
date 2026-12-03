@@ -113,7 +113,8 @@ The code is grouped by RAG stage under `src/mmrag/`:
   (`__init__.py`); `stores/`: the NumPy vector store.
 - `core/`: the interfaces you implement to plug in a model (`interfaces.py`), value types,
   errors, settings (`config.py`) and the workspace.
-- `app/`: the command line (`cli.py`), the text it prints and `mmrag check`.
+- `app/`: the Python entry point (`api.py`), the command line (`cli.py`), the text it prints and
+  `mmrag check`.
 
 ## Before you start
 
@@ -126,7 +127,8 @@ The code is grouped by RAG stage under `src/mmrag/`:
 ## Quick start
 
 1. Install uv (https://docs.astral.sh/uv/getting-started/installation/). In this folder,
-   `uv sync` downloads Python 3.14 when needed and the locked packages (about 200 MB). It runs on
+   `uv sync` downloads Python 3.14 when needed and the locked packages (about 200 MB); any
+   Python from 3.12 works too (`uv sync --python 3.12`). It runs on
    the platforms pypdfium2 publishes wheels for (https://pypi.org/project/pypdfium2/#files).
 2. Get a key at https://aistudio.google.com/apikey.
 3. Copy the settings file and set `GOOGLE_API_KEY` in it. mmrag reads `.env` from the folder you
@@ -238,7 +240,7 @@ default to it.
 ```python
 from collections.abc import Sequence
 
-from mmrag.schemas import ImageInput, Vector
+from mmrag.core.schemas import ImageInput, Vector
 
 
 class MyEmbedder:
@@ -262,6 +264,50 @@ class MyEmbedder:
         raise NotImplementedError
 ```
 
+## Build on it
+
+The blueprint is meant to be extended. Every stage sits behind a small interface or in one
+module, so you can swap a part without touching the rest, and the tests run without a key.
+
+**Use it from Python.** `mmrag.app.api` builds the configured parts and gives you the same
+functions the command line uses:
+
+```python
+from pathlib import Path
+
+from mmrag.app.api import Limits, RetrievalRequest, ask, ingest, load_settings, open_services
+
+services = open_services(load_settings())
+ingest(services, [Path("data/sample/csb-us-ink-case-study.pdf")], "combined")
+request = RetrievalRequest("combined", Limits(top_k_text=4, top_k_images=2))
+result = ask(services, "What does the explosion pressure chart show?", request)
+print(result.response.text)
+for figure in result.retrieval.figures:
+    print(figure.figure_id, figure.page)
+```
+
+To use your own parts without registering them, build `Services` yourself
+(`mmrag.core.services`) from any objects that implement the Protocols in
+`src/mmrag/core/interfaces.py`.
+
+**Where each change goes:**
+
+| You want to | Change |
+|---|---|
+| Use another embedding model or LLM | Add a provider (see "Use another model"). |
+| Use a real vector database (Qdrant, pgvector, ...) | Implement `VectorStore` and pass it in `Services`. The NumPy store is meant for a few thousand vectors. |
+| Read scanned pages or vector drawings | Implement `PdfExtractor` (for example with an OCR or layout library) and pass it in `Services`. |
+| Change how text is split | `src/mmrag/ingest/chunking.py`. A changed `CHUNK_SIZE` or `CHUNK_OVERLAP` is detected and asks for `mmrag ingest --rebuild`; after any other change to the splitter, rebuild yourself. |
+| Give the figure descriptions more context | `DESCRIBE_PROMPT` and `describe_figure` in `src/mmrag/ingest/figure_descriptions.py`. The LLM sees only the figure, which keeps hybrid and full comparable; in a real system, passing the page text around the figure usually gives better descriptions. A changed prompt is detected, and `ingest` asks for `mmrag ingest --rebuild`. |
+| Add keyword search (BM25) or another route | Rank it in `retrieve` (`src/mmrag/retrieve/retrieval.py`) and merge it with `reciprocal_rank_fusion` (`src/mmrag/retrieve/fusion.py`). |
+| Send fewer unrelated figures | `RetrievalRequest(..., min_figure_score=0.4)` or `mmrag ask --min-figure-score 0.4`. Scores depend on the embedding model: read them in the `ask` output before choosing one. |
+| Add a reranker | Reorder `retrieval.chunks` and `retrieval.figures` before `build_answer_parts` in `src/mmrag/generate/answering.py`. |
+| Test on your own documents | Write a question file in the format of `data/eval/questions.json`, ingest your PDFs and run `mmrag compare --questions YOUR_FILE`. |
+
+**Contributing.** Read `AGENTS.md` first: it holds the rules every change follows. GitHub Actions
+runs the four checks (lint, format, types, tests) on Python 3.12, 3.13 and 3.14 for every pull
+request.
+
 ## Limits
 
 - Figures drawn as vector graphics are not found; only embedded images are.
@@ -269,7 +315,7 @@ class MyEmbedder:
 - A label that only partly overlaps a figure is cut at the figure's edge.
 - An image cut into thin strips is dropped strip by strip.
 - The NumPy store is meant for a few thousand vectors.
-- Run one `ingest` at a time. Python 3.14 only.
+- Run one `ingest` at a time.
 
 ## Troubleshooting
 
@@ -350,4 +396,5 @@ redistributed.
 
 ## Licence
 
-Not chosen yet.
+The code is under the MIT licence (`LICENSE`). The sample PDF is a work of the US government;
+see `data/sample/SOURCE.md`.

@@ -95,3 +95,20 @@ def test_ask_without_index_exits_4(
     _use(monkeypatch, tmp_path / ".mmrag")
     assert main(["ask", "Which part is red?"]) == 4
     assert "Nothing is indexed yet" in capsys.readouterr().err
+
+
+def test_min_figure_score_of_one_sends_no_figure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _use(monkeypatch, _indexed(tmp_path, "combined"))
+    assert main(["ask", "Which part is red?", "--approach", "full", "--min-figure-score", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "The pump is red [p. 1]." in out
+    assert "Figures sent\n  none" in out
+
+
+@pytest.mark.parametrize("value", ["-1.5", "2", "high"])
+def test_min_figure_score_outside_the_range_exits_2(value: str) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(["ask", "Q?", "--min-figure-score", value])
+    assert raised.value.code == 2
