@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from mmrag import __version__
+from mmrag.app.api import open_services
 from mmrag.app.formatting import (
     format_ask_result,
     format_check_report,
@@ -40,10 +41,7 @@ from mmrag.evaluate.evaluation import CompareOptions, load_questions, run_compar
 from mmrag.evaluate.report import write_report
 from mmrag.generate.answering import MAX_QUESTION_CHARS, ask
 from mmrag.ingest.indexing import indexed_approaches, ingest
-from mmrag.ingest.pdfium_extractor import PdfiumExtractor
-from mmrag.providers import build_embedder, build_llm
 from mmrag.retrieve.retrieval import MAX_TOP_K, Limits, RetrievalRequest
-from mmrag.stores.numpy_store import NumpyVectorStore
 
 logger = logging.getLogger(__name__)
 
@@ -111,15 +109,6 @@ def exit_code_for(error: MmragError) -> int:
         if isinstance(error, error_types):
             return code
     return 1
-
-
-def open_services(settings: Settings) -> Services:
-    """Build the real providers, the workspace, the vector store and the PDF extractor."""
-    workspace = Workspace(settings.data_dir)
-    embedder = build_embedder(settings)
-    llm = build_llm(settings)
-    store = NumpyVectorStore(workspace.index_path, embedding_model_id=embedder.model_id)
-    return Services(workspace, embedder, llm, store, PdfiumExtractor())
 
 
 def _approach_for(services: Services, chosen: Approach | None) -> Approach:

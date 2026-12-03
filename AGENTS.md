@@ -36,13 +36,13 @@ Each is required. When two pull apart, the earlier one wins.
 1. **KISS.** The simplest design that solves the problem in front of you. Clever code is a defect.
 2. **YAGNI.** Build what the current task needs. No options, layers, parameters or abstractions for a future nobody asked for.
 3. **Separation of concerns.** Each of these goes in its own module:
-   - entry points (`src/mmrag/app/cli.py` and `__main__.py`, and any command or API added later): read the input, call the core logic, turn its result or its error into output. No product rules.
+   - entry points (`src/mmrag/app/cli.py`, `src/mmrag/app/api.py` and `__main__.py`): read the input, call the core logic, turn its result or its error into output. No product rules.
    - core logic: the rules of the product. It raises its own exceptions and knows nothing about how it was called.
    - outside services (for example a model provider or a data store): one module per provider, behind an interface the core logic depends on.
    - schemas: the shapes that cross a boundary.
 
    Layout, all under `src/mmrag/`, one folder per stage of the RAG pipeline:
-   - `app/`: `cli.py` (entry point and composition root: the only place that prints and that builds real providers, in `open_services`), `formatting.py` (text the command line prints), `provider_check.py`. `__main__.py` runs the command line.
+   - `app/`: `cli.py` (command line entry point: the only place that prints), `api.py` (Python entry point and composition root: the only place that builds real providers, in `open_services`), `formatting.py` (text the command line prints), `provider_check.py`. `__main__.py` runs the command line.
    - `core/`: `schemas.py` (value types), `interfaces.py` (Protocols only), `errors.py`, `config.py` (settings; the only reader of the environment), `hashing.py`, `services.py` (the `Services` bundle), `workspace.py` (the JSON files and figures under `.mmrag/`, and `write_atomically`).
    - `ingest/`: `pdfium_extractor.py` (the only module that imports pypdfium2 and Pillow), `chunking.py`, `corpus.py`, `figure_descriptions.py`, `indexing.py`.
    - `retrieve/`: `retrieval.py`, `fusion.py`.
