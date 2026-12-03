@@ -4,6 +4,7 @@ import base64
 import json
 from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import httpx2
 from google import genai
@@ -103,11 +104,72 @@ def embed_entries(request_json: object) -> list[tuple[str | None, bytes | None, 
     return found
 
 
-def generate_reply(text: str | None, *, finish_reason: str = "STOP") -> dict[str, object]:
-    """A generateContent response body with one candidate."""
+@dataclass(frozen=True)
+class TokenUsage:
+    """Token counts a generateContent response reports; None leaves a count out."""
+
+    prompt: int | None = None
+    candidates: int | None = None
+    thoughts: int | None = None
+
+
+def generate_reply(
+    text: str | None, *, finish_reason: str = "STOP", usage: TokenUsage | None = None
+) -> dict[str, object]:
+    """A generateContent response body with one candidate; text None gives no text part."""
     parts: list[dict[str, object]] = [] if text is None else [{"text": text}]
     candidate = {"content": {"role": "model", "parts": parts}, "finishReason": finish_reason}
-    return {"candidates": [candidate]}
+    body: dict[str, object] = {"candidates": [candidate]}
+    if usage is not None:
+        counts = {
+            "promptTokenCount": usage.prompt,
+            "candidatesTokenCount": usage.candidates,
+            "thoughtsTokenCount": usage.thoughts,
+        }
+        body["usageMetadata"] = {key: value for key, value in counts.items() if value is not None}
+    return body
+
+
+@dataclass(frozen=True)
+class GenerateBody:
+    """The parts of a captured generateContent request that tests check."""
+
+    role: str
+    parts: tuple[dict[str, object], ...]
+    system_text: str | None
+    generation_config: dict[str, object]
+
+
+def _object(value: object, what: str) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise AssertionError(f"{what} is not an object: {value!r}")
+    return {str(key): item for key, item in value.items()}
+
+
+def generate_body(request_json: object) -> GenerateBody:
+    """A typed view of a captured generateContent request body with one content."""
+    body = _object(request_json, "body")
+    contents = body.get("contents")
+    if not isinstance(contents, list) or len(contents) != 1:
+        raise AssertionError(f"expected one content: {contents!r}")
+    content = _object(contents[0], "content")
+    parts = content.get("parts")
+    if not isinstance(parts, list):
+        raise AssertionError(f"content has no parts: {content!r}")
+    system = body.get("systemInstruction")
+    system_text = None
+    if system is not None:
+        system_parts = _object(system, "systemInstruction").get("parts")
+        if not isinstance(system_parts, list) or len(system_parts) != 1:
+            raise AssertionError(f"bad systemInstruction: {system!r}")
+        text = _object(system_parts[0], "system part").get("text")
+        system_text = text if isinstance(text, str) else None
+    return GenerateBody(
+        role=str(content.get("role")),
+        parts=tuple(_object(part, "part") for part in parts),
+        system_text=system_text,
+        generation_config=_object(body.get("generationConfig", {}), "generationConfig"),
+    )
 
 
 def reply_json(payload: object, status_code: int = 200) -> Responder:
