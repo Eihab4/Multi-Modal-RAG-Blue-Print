@@ -43,8 +43,12 @@ def _parameters(function: Callable[..., object]) -> list[str]:
 
 def test_readme_provider_skeleton_matches_the_protocols() -> None:
     blocks = re.findall(r"```python\n(.*?)```", README, flags=re.DOTALL)
-    assert len(blocks) == 1
-    classes = [node for node in ast.walk(ast.parse(blocks[0])) if isinstance(node, ast.ClassDef)]
+    classes = [
+        node
+        for block in blocks
+        for node in ast.walk(ast.parse(block))
+        if isinstance(node, ast.ClassDef)
+    ]
     assert len(classes) == 1
     methods = {
         node.name: [argument.arg for argument in node.args.args]
