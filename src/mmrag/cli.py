@@ -9,6 +9,7 @@ import contextlib
 import logging
 import sys
 from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from mmrag import __version__
@@ -26,10 +27,12 @@ from mmrag.errors import (
     RateLimitError,
     WorkspaceCorruptError,
 )
-from mmrag.formatting import format_ask_result, format_ingest_summary
+from mmrag.evaluation import CompareOptions, load_questions, run_comparison
+from mmrag.formatting import format_ask_result, format_compare_summary, format_ingest_summary
 from mmrag.indexing import indexed_approaches, ingest
 from mmrag.pdf.pdfium_extractor import PdfiumExtractor
 from mmrag.providers import build_embedder, build_llm
+from mmrag.report import write_report
 from mmrag.retrieval import MAX_TOP_K, Limits, RetrievalRequest
 from mmrag.schemas import APPROACHES, Approach
 from mmrag.services import Services, default_approach
@@ -164,6 +167,33 @@ def _ask_command(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def _now() -> datetime:
+    """The current time; tests replace it."""
+    return datetime.now(UTC)
+
+
+def _compare_command(args: argparse.Namespace, settings: Settings) -> int:
+    questions_path: Path = args.questions
+    out_dir: Path | None = args.out
+    loaded = load_questions(questions_path)
+    services = open_services(settings)
+    query_format = (
+        settings.gemini_query_task
+        if settings.embedding_provider == "gemini"
+        else "set by the provider"
+    )
+    options = CompareOptions(
+        limits=Limits(top_k_text=args.top_k_text, top_k_images=args.top_k_images),
+        retrieval_only=args.retrieval_only,
+        started_at=_now(),
+        query_format=query_format,
+    )
+    result = run_comparison(services, loaded, options)
+    folder = write_report(services.workspace, result, out_dir)
+    print(format_compare_summary(result, folder))
+    return 0
+
+
 def _top_k(value: str) -> int:
     try:
         number = int(value)
@@ -221,6 +251,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--show-context", action="store_true", help="also print the chunks and descriptions sent"
     )
     ask_parser.set_defaults(handler=_ask_command)
+    compare_parser = commands.add_parser(
+        "compare", help="compare the approaches on a labelled question set"
+    )
+    compare_parser.add_argument(
+        "--questions", type=Path, default=Path("data/eval/questions.json"), metavar="PATH"
+    )
+    compare_parser.add_argument("--out", type=Path, default=None, metavar="DIR")
+    compare_parser.add_argument(
+        "--retrieval-only", action="store_true", help="rank only; make no LLM call"
+    )
+    compare_parser.add_argument(
+        "--top-k-text", type=_top_k, default=defaults.top_k_text, metavar="N"
+    )
+    compare_parser.add_argument(
+        "--top-k-images", type=_top_k, default=defaults.top_k_images, metavar="N"
+    )
+    compare_parser.set_defaults(handler=_compare_command)
     return parser
 
 

@@ -234,8 +234,9 @@ def caution_paragraph(result: ComparisonResult) -> str:
                 for q in figure_questions
             ]
         )
+        involve = "question involves" if len(figure_questions) == 1 else "questions involve"
         sentences.append(
-            f"{len(figure_questions)} questions involve a figure, so one question is "
+            f"{len(figure_questions)} {involve} a figure, so one question is "
             f"{round(100 / len(figure_questions))} percentage points. Picking {k} figures at "
             f"random already finds a relevant one {round(100 * chance)}% of the time. Hybrid "
             "descriptions are LLM output and change between runs; the ones behind these numbers "
@@ -284,25 +285,44 @@ def _header(result: ComparisonResult) -> list[str]:
     ]
 
 
-def _text_section(result: ComparisonResult) -> list[str]:
-    lines = ["## Shared text search (identical in every approach)", ""]
+@dataclass(frozen=True, slots=True)
+class TextSearchCounts:
+    """How often the chunks sent held the answer passage, or came from a right page."""
+
+    n: int
+    answer_hits: int
+    page_hits: int
+
+
+def text_search_counts(result: ComparisonResult) -> TextSearchCounts | None:
+    """Counts over the questions that need text; None when no question does."""
     questions = [item for item in result.question_results if item.question.needs != "figure"]
     if not questions:
-        return [*lines, "No question needs text."]
+        return None
     chunk_map = chunks_by_id(result.corpus)
-    k = result.limits.top_k_text
     answer_hits = page_hits = 0
     for item in questions:
-        sent = [chunk_map[hit.reference_id] for hit in item.text_ranking[:k]]
+        sent = [
+            chunk_map[hit.reference_id] for hit in item.text_ranking[: result.limits.top_k_text]
+        ]
         texts = [" ".join(chunk.text.split()) for chunk in sent]
         evidence = [" ".join(e.split()) for e in item.question.evidence_strings]
         answer_hits += any(e in text for e in evidence for text in texts)
         page_hits += any(f"{c.doc_id}:p{c.page}" in item.question.pages for c in sent)
-    n = len(questions)
+    return TextSearchCounts(len(questions), answer_hits, page_hits)
+
+
+def _text_section(result: ComparisonResult) -> list[str]:
+    lines = ["## Shared text search (identical in every approach)", ""]
+    counts = text_search_counts(result)
+    if counts is None:
+        return [*lines, "No question needs text."]
+    n, k = counts.n, result.limits.top_k_text
     return [
         *lines,
         f"For the {n} questions that need text, one of the {k} chunks sent contains an evidence "
-        f"string for {answer_hits}/{n} and comes from a right page for {page_hits}/{n}.",
+        f"string for {counts.answer_hits}/{n} and comes from a right page for "
+        f"{counts.page_hits}/{n}.",
     ]
 
 

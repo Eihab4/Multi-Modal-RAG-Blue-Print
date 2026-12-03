@@ -173,3 +173,9 @@ def test_write_report_writes_both_files(tmp_path: Path) -> None:
         workspace, replace(base, descriptions=MappingProxyType({})), tmp_path / "out"
     )
     assert custom == tmp_path / "out"
+
+
+def test_caution_paragraph_uses_the_singular_for_one_figure_question() -> None:
+    base = comparison()
+    one = replace(base, question_results=base.question_results[:2])
+    assert "1 question involves a figure" in render_markdown(one, LINKS)
