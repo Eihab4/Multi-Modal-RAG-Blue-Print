@@ -19,6 +19,7 @@ CORE_MODULES = [
     "mmrag.fusion",
     "mmrag.retrieval",
     "mmrag.answering",
+    "mmrag.metrics",
 ]
 # Imports the module named in argv[1] in a fresh interpreter and prints the adapter libraries
 # that came with it.
