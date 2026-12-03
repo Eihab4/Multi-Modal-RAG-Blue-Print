@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from mmrag import __version__
+from mmrag.answering import MAX_QUESTION_CHARS, ask
 from mmrag.config import Settings, load_settings
 from mmrag.errors import (
     ConfigurationError,
@@ -25,10 +26,11 @@ from mmrag.errors import (
     RateLimitError,
     WorkspaceCorruptError,
 )
-from mmrag.formatting import format_ingest_summary
+from mmrag.formatting import format_ask_result, format_ingest_summary
 from mmrag.indexing import indexed_approaches, ingest
 from mmrag.pdf.pdfium_extractor import PdfiumExtractor
 from mmrag.providers import build_embedder, build_llm
+from mmrag.retrieval import MAX_TOP_K, Limits, RetrievalRequest
 from mmrag.schemas import APPROACHES, Approach
 from mmrag.services import Services, default_approach
 from mmrag.stores.numpy_store import NumpyVectorStore
@@ -151,6 +153,44 @@ def _ingest_command(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def _ask_command(args: argparse.Namespace, settings: Settings) -> int:
+    question: str = args.question
+    chosen: Approach | None = args.approach
+    limits = Limits(top_k_text=args.top_k_text, top_k_images=args.top_k_images)
+    services = open_services(settings)
+    request = RetrievalRequest(_approach_for(services, chosen), limits)
+    result = ask(services, question, request)
+    print(format_ask_result(result, show_context=args.show_context))
+    return 0
+
+
+def _top_k(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a whole number") from error
+    if not 1 <= number <= MAX_TOP_K:
+        raise argparse.ArgumentTypeError(f"must be from 1 to {MAX_TOP_K}, got {number}")
+    return number
+
+
+def _question(value: str) -> str:
+    if not value.strip() or len(value.strip()) > MAX_QUESTION_CHARS:
+        raise argparse.ArgumentTypeError(
+            f"a question must have 1 to {MAX_QUESTION_CHARS} characters"
+        )
+    return value
+
+
+def _add_approach_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--approach",
+        choices=APPROACHES,
+        default=None,
+        help="default: combined with a multimodal embedder, hybrid otherwise",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser; each command adds its own sub-parser."""
     parser = argparse.ArgumentParser(
@@ -162,18 +202,25 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
     ingest_parser = commands.add_parser("ingest", help="index PDFs for an approach")
     ingest_parser.add_argument("pdfs", nargs="+", type=Path, metavar="PDF")
-    ingest_parser.add_argument(
-        "--approach",
-        choices=APPROACHES,
-        default=None,
-        help="default: combined with a multimodal embedder, hybrid otherwise",
-    )
+    _add_approach_option(ingest_parser)
     ingest_parser.add_argument(
         "--rebuild",
         action="store_true",
         help="delete the corpus, figures and index first (descriptions and answers are kept)",
     )
     ingest_parser.set_defaults(handler=_ingest_command)
+    defaults = Limits()
+    ask_parser = commands.add_parser("ask", help="answer one question with an approach")
+    ask_parser.add_argument("question", type=_question, metavar="QUESTION")
+    _add_approach_option(ask_parser)
+    ask_parser.add_argument("--top-k-text", type=_top_k, default=defaults.top_k_text, metavar="N")
+    ask_parser.add_argument(
+        "--top-k-images", type=_top_k, default=defaults.top_k_images, metavar="N"
+    )
+    ask_parser.add_argument(
+        "--show-context", action="store_true", help="also print the chunks and descriptions sent"
+    )
+    ask_parser.set_defaults(handler=_ask_command)
     return parser
 
 
