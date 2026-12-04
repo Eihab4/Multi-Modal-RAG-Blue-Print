@@ -1,13 +1,31 @@
 # Multimodal RAG blueprint
 
+[![checks](https://github.com/Eihab4/Multi-Modal-RAG-Blue-Print/actions/workflows/checks.yml/badge.svg)](https://github.com/Eihab4/Multi-Modal-RAG-Blue-Print/actions/workflows/checks.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 A reference implementation of multimodal RAG over PDFs that contain text and pictures. It builds
 two ways of finding figures, plus a third that merges them, and compares them on the same
 document, the same questions, the same embedding model and the same LLM. It is the companion
-repository of the Medium article "I Lost a Night's Sleep to Multimodal RAG So You Don't Have To".
+repository of the Medium article
+["I Lost a Night's Sleep to Multimodal RAG So You Don't Have To"](https://medium.com/@eihabmuhammed56/i-lost-a-nights-sleep-to-multimodal-rag-so-you-don-t-have-to-b28a024b751a).
 
 The embedding model and the multimodal LLM each sit behind a small interface (strategy pattern),
 so you can plug in the provider you prefer. Google Gemini is the default for both and runs on the
 free tier, with no model downloads.
+
+## Tech stack
+
+| Area | Used |
+|---|---|
+| Language | Python 3.12+ (developed on 3.14), fully typed |
+| Models | Google Gemini through `google-genai`: `gemini-embedding-2` for text and image embeddings, a Gemini multimodal LLM for figure descriptions and answers |
+| PDF reading | `pypdfium2` (text and embedded images), `Pillow` (figure images) |
+| Chunking | `langchain-text-splitters` (only the recursive character splitter) |
+| Vector search | `NumPy` (exact cosine search in one `.npz` file), behind a `VectorStore` interface |
+| Retrieval | Dense search per route, Reciprocal Rank Fusion for the combined route |
+| Settings and data | `pydantic`, `pydantic-settings` |
+| Tooling | `uv` (environment and lock), Ruff (lint and format), mypy (strict), pytest, GitHub Actions |
 
 ## What this is
 
